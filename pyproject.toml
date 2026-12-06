@@ -8,6 +8,7 @@ dependencies = ["cryptography>=42"]
 
 [project.scripts]
 chat = "securechat.cli:main"
+chat-gui = "securechat.gui:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

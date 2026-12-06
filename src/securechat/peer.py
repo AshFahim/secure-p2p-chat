@@ -85,6 +85,7 @@ class Peer:
         self.peer_fp: bytes | None = None
         self.pending_pub = None     # received but not yet verified
         self.sent_pubkey = False
+        self.peer_accepted_me = False  # peer verified MY key
         self.na: bytes | None = None
         self.nb: bytes | None = None
         self.pending_key: bytes | None = None  # initiator, waiting for KEYX_CONFIRM
@@ -275,6 +276,7 @@ class Peer:
         )
 
     def _on_PUBKEY_ACCEPTED(self, f: dict) -> None:
+        self.peer_accepted_me = True
         self.out(f"{OK} {self.peer_label} verified and accepted your public key.")
 
     def _on_PUBKEY_REJECTED(self, f: dict) -> None:

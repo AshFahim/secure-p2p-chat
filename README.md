@@ -7,7 +7,7 @@ Peer-to-peer encrypted chat over TCP for **CSE722 Applied Cryptography, Project 
 - **Session key:** the initiator generates an AES-256 key and sends it encrypted with **RSA-OAEP** and signed with **RSA-PSS**, using nonces for freshness. The receiver prints each verification step.
 - **Messages:** plaintext before the key exchange, **AES-256-GCM** after it, with sequence numbers to block replays.
 
-Console app, Python + [`cryptography`](https://cryptography.io). No GUI.
+Python + [`cryptography`](https://cryptography.io). Has a console app (`chat`) and a simple GUI (`chat-gui`) that shows each step. The two interoperate, so one person can use the GUI and the other the console.
 
 ---
 
@@ -73,6 +73,25 @@ uv run chat --name alice --port 5002
 | `--keys-dir DIR` | `keys/<name>` | Where the identity key pair is stored |
 | `--peer IP[:PORT]` | ask at startup | Connect straight away, skip the prompt |
 | `--no-log` | log on | Hide the step-by-step protocol log |
+
+### GUI
+
+The GUI takes the same options as the console app:
+
+```bash
+uv run chat-gui --name alice            # two machines
+uv run chat-gui --name bob --port 5001  # second window on the same machine
+```
+
+![GUI screenshot](docs/gui.png)
+
+- **Top:** your fingerprint, plus a "Show fingerprint" button.
+- **Step bar:** shows progress through `[OK] 1. Identity key`, `2. Connected`, `3. Public keys verified (both sides)` and `4. Session key`. The badge on the right shows whether messages are **PLAINTEXT** (red) or **ENCRYPTED** (green).
+- **Left:** the peer IP box and **Connect** button, then **Exchange public keys** and **Establish session key**, then the chat. Buttons are only enabled once the previous step is done.
+- **Fingerprint check:** when the peer's public key arrives, a Yes/No dialog shows its fingerprint. Compare it with the fingerprint at the top of the peer's window before clicking Yes.
+- **Right:** the protocol log (every frame sent and received, nonces, RSA and AES operations, and the `[OK]` verification checks).
+
+On Linux, if `uv run chat-gui` says tkinter is missing, your Python lacks Tk. uv's own Python includes it: run `uv python install` and then `uv sync`.
 
 ## 4. Commands
 
@@ -191,10 +210,12 @@ src/securechat/
   net.py      length-prefixed JSON framing over TCP
   peer.py     connection handling + the protocol state machine
   cli.py      console interface and commands
+  gui.py      Tkinter GUI (step bar, chat pane, protocol log)
 tests/
   test_crypto.py   unit tests for the crypto helpers
   test_chat.py     two peers over real localhost TCP: full flow, tampering, replay, forged signature
   test_cli.py      runs the console app as two real processes through the whole demo
+  test_gui.py      drives two GUI windows through the whole demo (skipped without a display)
 keys/              created at runtime, holds identity keys (git-ignored)
 ```
 
@@ -204,7 +225,7 @@ keys/              created at runtime, holds identity keys (git-ignored)
 uv run pytest -v
 ```
 
-The tests start two peers on localhost and cover: plaintext chat, key exchange and rejection, the full key transport, encrypted chat both ways, tampered and replayed messages being dropped, a forged key-exchange signature being rejected, and reconnecting. `test_cli.py` also runs the console app itself as two processes and goes through the full demo.
+The tests start two peers on localhost and cover: plaintext chat, key exchange and rejection, the full key transport, encrypted chat both ways, tampered and replayed messages being dropped, a forged key-exchange signature being rejected, and reconnecting. `test_cli.py` also runs the console app itself as two processes and goes through the full demo. `test_gui.py` does the same with two GUI windows; it needs a display (on a headless Linux box run `xvfb-run -a uv run pytest`).
 
 ## 10. Troubleshooting
 
