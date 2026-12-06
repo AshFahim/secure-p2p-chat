@@ -72,6 +72,7 @@ uv run chat --name alice --port 5002
 | `--port PORT` | `5000` | Port to listen on for incoming connections |
 | `--keys-dir DIR` | `keys/<name>` | Where the identity key pair is stored |
 | `--peer IP[:PORT]` | ask at startup | Connect straight away, skip the prompt |
+| `--no-log` | log on | Hide the step-by-step protocol log |
 
 ## 4. Commands
 
@@ -83,6 +84,7 @@ uv run chat --name alice --port 5002
 | `/accept` / `/reject` | Accept or reject the peer's public key after comparing fingerprints |
 | `/keyx` | Establish the AES-256 session key (needs both keys accepted) |
 | `/status` | Show connection, trusted key and encryption state |
+| `/log` | Turn the step-by-step protocol log on or off |
 | `/help` | List commands |
 | `/quit` | Exit |
 | *anything else* | Sent as a chat message |
@@ -113,6 +115,26 @@ Received KEYX_KEY. Verifying:
 ```
 
 Received messages are labelled `(plaintext)` or `(encrypted)` so you can see which mode is in use.
+
+### Protocol log
+
+Every step of the connection is also printed as a `[LOG]` line: the TCP connect/accept, every frame sent (`->`) and received (`<-`) with its fields and size, nonces, the RSA-OAEP and RSA-PSS operations, and AES-GCM encryption and decryption. Turn it off with `/log` or `--no-log`. Example from Alice during `/keyx`:
+
+```
+[LOG 15:03:53] Phase 2 (initiator): generated nonce N_A = d9915c7f6d43d9805676605ba3d16255
+[LOG 15:03:53] -> SEND KEYX_INIT na='2ZFcf21D2YBWdmBbo9FiVQ==' (59 bytes)
+[LOG 15:03:53] <- RECV KEYX_CHALLENGE na='2ZFcf21D2YBWdmBbo9FiVQ==' nb='PMCBsd3tIo2APb6f35rjZw=='
+✔ KEYX_CHALLENGE echoes my nonce N_A
+[LOG 15:03:53] Received N_B = 3cc081b1dded228d803dbe9fdf9ae367
+[LOG 15:03:53] Generated AES-256 session key K (32 random bytes, key-id 6dca249c)
+[LOG 15:03:53] C = RSA-OAEP-SHA256(PK_bob, K) -> 256 bytes 8623396fd153fd0b...
+[LOG 15:03:53] sig = RSA-PSS-SHA256(SK_me, "KEYX"||fp(me)||fp(bob)||N_A||N_B||C) -> 256 bytes 1901f1845785d6d4...
+[LOG 15:03:53] -> SEND KEYX_KEY from=/vHrvfBAa9QBlB0jsrxL...(44 chars) ... (910 bytes)
+[LOG 15:03:53] <- RECV KEYX_CONFIRM nonce='Fuu54FtsdY57c92Z' ct=iaCOsdefspAVfGlKU119...(80 chars)
+[LOG 15:03:53] Session key K active (key-id 6dca249c), sequence numbers reset
+```
+
+The session key itself is never printed. The `key-id` is the first 8 hex characters of SHA-256(K). It shows the same value on both sides, which proves both hold the same key without revealing it.
 
 ## 6. Capturing packets with Wireshark
 

@@ -29,7 +29,7 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes | None:
     buf = b""
     while len(buf) < n:
         chunk = sock.recv(n - len(buf))
-        if not chunk:git 
+        if not chunk:
             return None
         buf += chunk
     return buf

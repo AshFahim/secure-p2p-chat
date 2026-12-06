@@ -68,10 +68,19 @@ def test_full_cli_session(tmp_path):
         alice.wait_for("Session key established")
         assert "✘" not in bob.output() and "✘" not in alice.output()
 
+        # the step-by-step protocol log is shown on both sides
+        for text in ("TCP connection established", "-> SEND KEYX_INIT", "<- RECV KEYX_CHALLENGE",
+                     "C = RSA-OAEP-SHA256", "sig = RSA-PSS-SHA256", "-> SEND KEYX_KEY"):
+            assert text in alice.output(), text
+        for text in ("TCP connection accepted", "<- RECV KEYX_INIT", "generated nonce N_B",
+                     "<- RECV KEYX_KEY", "-> SEND KEYX_CONFIRM"):
+            assert text in bob.output(), text
+
         alice.type("secret hello")
         bob.wait_for("[alice] (encrypted) secret hello")
         bob.type("secret reply")
         alice.wait_for("[bob] (encrypted) secret reply")
+        alice.wait_for("AES-256-GCM decrypt: authentication tag valid")
 
         alice.type("/quit")
         bob.wait_for("Connection closed.")

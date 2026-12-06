@@ -15,6 +15,7 @@ Commands:
   /accept | /reject     accept / reject the peer's public key after comparing fingerprints
   /keyx                 establish an AES-256 session key (authenticated key transport)
   /status               show connection and security state
+  /log                  turn the step-by-step protocol log on/off
   /help                 show this help
   /quit                 exit
 Anything else is sent as a chat message (plaintext until /keyx completes, encrypted after)."""
@@ -62,6 +63,9 @@ def run_command(peer: Peer, line: str, default_port: int) -> bool:
         peer.start_keyx()
     elif cmd == "/status":
         print(status(peer))
+    elif cmd == "/log":
+        peer.show_log = not peer.show_log
+        print(f"Protocol log {'ON' if peer.show_log else 'OFF'}")
     elif cmd.startswith("/"):
         print(f"Unknown command {cmd}. Type /help.")
     else:
@@ -75,10 +79,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--port", type=int, default=5000, help="port to listen on (default 5000)")
     ap.add_argument("--keys-dir", help="where the identity key is stored (default: keys/<name>)")
     ap.add_argument("--peer", help="peer IP[:port] to connect to; skips the startup prompt")
+    ap.add_argument("--no-log", action="store_true", help="hide the step-by-step protocol log")
     args = ap.parse_args(argv)
 
     keys_dir = args.keys_dir or f"keys/{args.name}"
-    peer = Peer(args.name, keys_dir)
+    peer = Peer(args.name, keys_dir, show_log=not args.no_log)
     port = peer.listen(args.port)
     print(f"Hi {args.name}. Listening on port {port}.")
     print(f"My fingerprint: {crypto.format_fp(peer.fp)}")
