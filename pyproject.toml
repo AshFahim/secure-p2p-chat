@@ -1,0 +1,20 @@
+[project]
+name = "secure-p2p-chat"
+version = "0.1.0"
+description = "Peer-to-peer encrypted chat (RSA-2048 identities, signed RSA-OAEP key transport, AES-256-GCM)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42"]
+
+[project.scripts]
+chat = "securechat.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "securechat"
